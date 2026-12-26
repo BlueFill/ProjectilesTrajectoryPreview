@@ -50,5 +50,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "Afficher la trajectoire de l'objet lâché",
   "ptp.key.toggle": "Afficher/Masquer les trajectoires",
-  "ptp.key.aim_assist": "Viser l'entité la plus proche (maintenir)"
+  "ptp.key.aim_assist": "Viser l'entité la plus proche (maintenir)",
+  "ptp.config.aim-assist": "AIDE À LA VISÉE",
+  "ptp.config.aim_assist_center": "Viser le centre exact de la hitbox",
+  "ptp.config.aim_assist_center_desc": "Toujours viser le centre exact de la hitbox au lieu de n'importe quel point.",
+  "ptp.config.aim_assist_only_visible": "Ignorer les entités derrière les murs",
+  "ptp.config.aim_assist_only_visible_desc": "Cibler uniquement les entités avec une ligne de vue dégagée."
 }

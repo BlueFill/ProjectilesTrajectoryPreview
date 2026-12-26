@@ -50,5 +50,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "Показать траекторию падения предмета",
   "ptp.key.toggle": "Переключить траектории",
-  "ptp.key.aim_assist": "Навести на ближайшую сущность (удерживать)"
+  "ptp.key.aim_assist": "Навести на ближайшую сущность (удерживать)",
+  "ptp.config.aim-assist": "ПОМОЩЬ В ПРИЦЕЛИВАНИИ",
+  "ptp.config.aim_assist_center": "Точно в центр хитбокса",
+  "ptp.config.aim_assist_center_desc": "Всегда целиться точно в центр хитбокса, а не в любую его точку.",
+  "ptp.config.aim_assist_only_visible": "Игнорировать сущности за стенами",
+  "ptp.config.aim_assist_only_visible_desc": "Выбирать только сущности с прямой видимостью."
 }

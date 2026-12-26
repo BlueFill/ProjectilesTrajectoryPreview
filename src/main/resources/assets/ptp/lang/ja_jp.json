@@ -50,5 +50,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "アイテムドロップの軌道を表示",
   "ptp.key.toggle": "軌跡の表示切替",
-  "ptp.key.aim_assist": "最も近いエンティティに照準を合わせる（長押し）"
+  "ptp.key.aim_assist": "最も近いエンティティに照準を合わせる（長押し）",
+  "ptp.config.aim-assist": "照準アシスト",
+  "ptp.config.aim_assist_center": "当たり判定の中心を正確に狙う",
+  "ptp.config.aim_assist_center_desc": "当たり判定のどこかではなく、常に中心を正確に狙います。",
+  "ptp.config.aim_assist_only_visible": "壁の向こうのエンティティを無視",
+  "ptp.config.aim_assist_only_visible_desc": "視線が通るエンティティのみを対象にします。"
 }

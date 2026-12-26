@@ -50,5 +50,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "顯示物品掉落軌跡",
   "ptp.key.toggle": "切換軌跡顯示",
-  "ptp.key.aim_assist": "瞄準最近的實體（按住）"
+  "ptp.key.aim_assist": "瞄準最近的實體（按住）",
+  "ptp.config.aim-assist": "瞄準輔助",
+  "ptp.config.aim_assist_center": "精確瞄準碰撞箱中心",
+  "ptp.config.aim_assist_center_desc": "始終精確瞄準碰撞箱正中心，而非任意位置。",
+  "ptp.config.aim_assist_only_visible": "忽略牆後的實體",
+  "ptp.config.aim_assist_only_visible_desc": "僅鎖定視線無遮蔽的實體。"
 }

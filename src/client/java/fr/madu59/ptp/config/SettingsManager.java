@@ -182,6 +182,20 @@ public class SettingsManager {
             true
     );
 
+    public static Option<Boolean> AIM_ASSIST_CENTER = loadOptionWithDefaults(
+            "AIM_ASSIST_CENTER",
+            "ptp.config.aim_assist_center",
+            "ptp.config.aim_assist_center_desc",
+            false
+    );
+
+    public static Option<Boolean> AIM_ASSIST_ONLY_VISIBLE = loadOptionWithDefaults(
+            "AIM_ASSIST_ONLY_VISIBLE",
+            "ptp.config.aim_assist_only_visible",
+            "ptp.config.aim_assist_only_visible_desc",
+            true
+    );
+
     public static List<String> getAllOptionsId(){
         List<String> list = new ArrayList<>();
         for (Option<?> option : ALL_OPTIONS){

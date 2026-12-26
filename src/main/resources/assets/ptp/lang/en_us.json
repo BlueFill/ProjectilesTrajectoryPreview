@@ -52,5 +52,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "Show item drop trajectory",
   "ptp.key.toggle": "Toggle trajectories",
-  "ptp.key.aim_assist": "Aim at nearest entity (hold)"
+  "ptp.key.aim_assist": "Aim at nearest entity (hold)",
+  "ptp.config.aim-assist": "AIM ASSIST",
+  "ptp.config.aim_assist_center": "Aim at exact hitbox center",
+  "ptp.config.aim_assist_center_desc": "Always aim at the exact center of the target's hitbox instead of anywhere on it.",
+  "ptp.config.aim_assist_only_visible": "Ignore entities behind walls",
+  "ptp.config.aim_assist_only_visible_desc": "Only focus entities with a clear line of sight."
 }

@@ -1,11 +1,13 @@
 package fr.madu59.ptp.util;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 import fr.madu59.ptp.Ptp;
 import fr.madu59.ptp.PtpClient;
+import fr.madu59.ptp.config.SettingsManager;
 import fr.madu59.ptp.physics.PhysicsStep;
 import fr.madu59.ptp.physics.PreviewImpact;
 import fr.madu59.ptp.physics.ProjectileData;
@@ -52,7 +54,7 @@ public final class AimAssist {
         Vec3 start = data.position == null ? player.getEyePosition(tickProgress) : data.position;
         PreviewImpact current = PtpClient.calculateTrajectory(start, player, data, true);
 
-        Entity target = findNearestEntity(mc, current.position, player);
+        Entity target = findNearestEntity(mc, current.position, start, player);
         if (target == null) {
             debug("no target near impact " + fmt(current.position));
             return;
@@ -68,8 +70,8 @@ public final class AimAssist {
             return;
         }
         Vec3 miss = base.targetPoint().subtract(base.trajectoryPoint());
-        if (base.hit()) {
-            debug("HIT target=" + name(target) + " impact=" + fmt(current.position));
+        if (base.hit() || miss.length() < 0.05) {
+            debug("LOCKED target=" + name(target) + " impact=" + fmt(current.position));
             return;
         }
 
@@ -118,7 +120,9 @@ public final class AimAssist {
 
         debug("target=" + name(target) + " gap=" + d2(miss.length())
             + " dyaw=" + d2(dYaw) + " dpitch=" + d2(dPitch)
-            + " rot=" + d1(player.getYRot()) + "/" + d1(player.getXRot()));
+            + " rot=" + d1(player.getYRot()) + "/" + d1(player.getXRot())
+            + " center=" + SettingsManager.AIM_ASSIST_CENTER.getValue()
+            + " los=" + SettingsManager.AIM_ASSIST_ONLY_VISIBLE.getValue());
     }
 
     /** Sets both current and previous-tick rotation so getViewYRot/XRot(partialTick) always sees it. */
@@ -129,7 +133,7 @@ public final class AimAssist {
         player.xRotO = pitch;
     }
 
-    private static Entity findNearestEntity(Minecraft mc, Vec3 impactPos, LocalPlayer player) {
+    private static Entity findNearestEntity(Minecraft mc, Vec3 impactPos, Vec3 origin, LocalPlayer player) {
         AABB searchBox = new AABB(impactPos, impactPos).inflate(SEARCH_RADIUS);
         List<Entity> entities = mc.level.getEntitiesOfClass(Entity.class, searchBox,
             e -> !e.isSpectator() && e.isAlive() && e != player
@@ -137,17 +141,26 @@ public final class AimAssist {
                 && !(e instanceof ItemEntity)
                 && !(e instanceof ExperienceOrb)
                 && !(e instanceof EnderDragon));
+        entities.sort(Comparator.comparingDouble(e -> e.getBoundingBox().distanceToSqr(impactPos)));
 
-        Entity best = null;
-        double bestDistSq = Double.MAX_VALUE;
+        boolean requireLineOfSight = SettingsManager.AIM_ASSIST_ONLY_VISIBLE.getValue();
         for (Entity entity : entities) {
-            double distSq = entity.getBoundingBox().distanceToSqr(impactPos);
-            if (distSq < bestDistSq) {
-                bestDistSq = distSq;
-                best = entity;
+            if (!requireLineOfSight || !isBehindWall(mc, origin, entity)) {
+                return entity;
             }
         }
-        return best;
+        return null;
+    }
+
+    private static boolean isBehindWall(Minecraft mc, Vec3 origin, Entity entity) {
+        AABB box = entity.getBoundingBox();
+        Vec3 center = box.getCenter();
+        Vec3 targetPoint = box.clip(origin, center).orElse(center);
+        HitResult hit = mc.level.clip(
+            new ClipContext(origin, targetPoint, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player)
+        );
+        return hit.getType() != HitResult.Type.MISS
+            && origin.distanceToSqr(hit.getLocation()) < origin.distanceToSqr(targetPoint) - 1.0E-4;
     }
 
     /**
@@ -159,6 +172,7 @@ public final class AimAssist {
         ProjectileData data = PtpClient.getActiveProjectileData(player);
         if (data == null) return null;
 
+        boolean center = SettingsManager.AIM_ASSIST_CENTER.getValue();
         float tickProgress = PtpClient.getTickProgress();
         Vec3 pos = data.position == null ? player.getEyePosition(tickProgress) : start;
         Vec3 prevPos = pos;
@@ -185,14 +199,16 @@ public final class AimAssist {
             // Linear extrapolation of the entity's movement (velocity is in blocks/tick).
             AABB predictedBox = target.getBoundingBox()
                 .move(target.getDeltaMovement().scale(i + 1))
-                .inflate(target.getPickRadius());
+                .inflate(center ? 0.0 : target.getPickRadius());
             Vec3 predictedCenter = predictedBox.getCenter();
+            Vec3 aimPoint = center ? predictedCenter : closestPointOnBox(predictedBox, pos);
+            Vec3 closestOnSegment = closestPointOnSegment(prevPos, pos, aimPoint);
 
-            double distSq = predictedBox.distanceToSqr(pos);
+            double distSq = aimPoint.distanceToSqr(closestOnSegment);
             if (distSq < bestDistSq) {
                 bestDistSq = distSq;
-                bestTraj = pos;
-                bestTarget = predictedCenter;
+                bestTraj = closestOnSegment;
+                bestTarget = aimPoint;
             }
 
             HitResult blockHit;
@@ -215,7 +231,8 @@ public final class AimAssist {
                 }
             }
 
-            Optional<Vec3> entityHit = predictedBox.clip(prevPos, pos);
+            AABB hitBox = center ? new AABB(predictedCenter, predictedCenter).inflate(0.05) : predictedBox;
+            Optional<Vec3> entityHit = hitBox.clip(prevPos, pos);
             if (entityHit.isPresent() && (blockHit.getType() == HitResult.Type.MISS
                 || prevPos.distanceToSqr(entityHit.get()) < prevPos.distanceToSqr(blockHit.getLocation()))) {
                 return new Approach(entityHit.get(), entityHit.get(), true);
@@ -223,6 +240,22 @@ public final class AimAssist {
             if (blockHit.getType() != HitResult.Type.MISS) break;
         }
         return new Approach(bestTraj, bestTarget, false);
+    }
+
+    private static Vec3 closestPointOnSegment(Vec3 a, Vec3 b, Vec3 p) {
+        Vec3 ab = b.subtract(a);
+        double lenSq = ab.lengthSqr();
+        if (lenSq < 1.0E-9) return a;
+        double t = Math.clamp(p.subtract(a).dot(ab) / lenSq, 0.0, 1.0);
+        return a.add(ab.scale(t));
+    }
+
+    private static Vec3 closestPointOnBox(AABB box, Vec3 p) {
+        return new Vec3(
+            Math.clamp(p.x, box.minX, box.maxX),
+            Math.clamp(p.y, box.minY, box.maxY),
+            Math.clamp(p.z, box.minZ, box.maxZ)
+        );
     }
 
     private static void debug(String message) {

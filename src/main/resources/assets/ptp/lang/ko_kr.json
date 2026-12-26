@@ -50,5 +50,10 @@
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "아이템 드롭 궤적 표시",
   "ptp.key.toggle": "궤적 표시 전환",
-  "ptp.key.aim_assist": "가장 가까운 엔티티에 조준 (길게 누르기)"
+  "ptp.key.aim_assist": "가장 가까운 엔티티에 조준 (길게 누르기)",
+  "ptp.config.aim-assist": "조준 보조",
+  "ptp.config.aim_assist_center": "히트박스 정중앙을 정확히 조준",
+  "ptp.config.aim_assist_center_desc": "히트박스 아무 곳이 아닌 항상 정중앙을 조준합니다.",
+  "ptp.config.aim_assist_only_visible": "벽 뒤의 엔티티 무시",
+  "ptp.config.aim_assist_only_visible_desc": "시야가 확보된 엔티티만 대상으로 합니다."
 }

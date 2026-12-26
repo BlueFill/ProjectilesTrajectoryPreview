@@ -29,6 +29,26 @@ public class PtpConfigScreen extends Screen {
                         return 1;
                     })
             );
+            dispatcher.register(
+                literal("ptpAimCenter")
+                    .executes(context -> {
+                        SettingsManager.AIM_ASSIST_CENTER.setToNextValue();
+                        SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
+                        context.getSource().sendFeedback(Component.literal("[PTP] Aim at hitbox center: "
+                            + (SettingsManager.AIM_ASSIST_CENTER.getValue() ? "enabled" : "disabled")));
+                        return 1;
+                    })
+            );
+            dispatcher.register(
+                literal("ptpAimVisible")
+                    .executes(context -> {
+                        SettingsManager.AIM_ASSIST_ONLY_VISIBLE.setToNextValue();
+                        SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
+                        context.getSource().sendFeedback(Component.literal("[PTP] Ignore entities behind walls: "
+                            + (SettingsManager.AIM_ASSIST_ONLY_VISIBLE.getValue() ? "enabled" : "disabled")));
+                        return 1;
+                    })
+            );
         });
     }
 
@@ -63,6 +83,9 @@ public class PtpConfigScreen extends Screen {
         list.button(SettingsManager.TOGGLE_POTION).build();
         list.button(SettingsManager.TOGGLE_EXPPOTION).build();
         list.button(SettingsManager.TOGGLE_FISHINGROD).build();
+        list.category("ptp.config.aim-assist").build();
+        list.button(SettingsManager.AIM_ASSIST_CENTER).build();
+        list.button(SettingsManager.AIM_ASSIST_ONLY_VISIBLE).build();
 
 
         Button doneButton = Button.builder(Component.literal("Done"), b -> {
