@@ -49,5 +49,6 @@
   "TARGET_IS_ENTITY": "仅当目标为实体时",
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "显示物品掉落轨迹",
-  "ptp.key.toggle": "切换轨迹显示"
+  "ptp.key.toggle": "切换轨迹显示",
+  "ptp.key.aim_assist": "瞄准最近的实体（按住）"
 }

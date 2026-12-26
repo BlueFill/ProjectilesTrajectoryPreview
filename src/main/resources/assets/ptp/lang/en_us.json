@@ -51,5 +51,6 @@
   "TARGET_IS_ENTITY": "Only if the target is an entity",
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "Show item drop trajectory",
-  "ptp.key.toggle": "Toggle trajectories"
+  "ptp.key.toggle": "Toggle trajectories",
+  "ptp.key.aim_assist": "Aim at nearest entity (hold)"
 }

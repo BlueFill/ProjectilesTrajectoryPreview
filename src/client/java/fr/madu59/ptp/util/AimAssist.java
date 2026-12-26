@@ -1,0 +1,199 @@
+package fr.madu59.ptp.util;
+
+import java.util.List;
+import java.util.Optional;
+
+import fr.madu59.ptp.PtpClient;
+import fr.madu59.ptp.physics.PhysicsStep;
+import fr.madu59.ptp.physics.PreviewImpact;
+import fr.madu59.ptp.physics.ProjectileData;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Predictive aim assist: while the middle mouse button is held, steers the crosshair
+ * toward the entity nearest to the current impact point, leading both the player's
+ * and the target's motion.
+ */
+public final class AimAssist {
+
+    private static final int MAX_TICKS = 150;
+    private static final float ANGLE_EPSILON = 0.5F;
+    private static final float MAX_STEP_DEGREES = 8.0F;
+    private static final float SMOOTHING = 0.75F;
+    private static final double SEARCH_RADIUS = 24.0;
+
+    private AimAssist() {}
+
+    public static void update(LocalPlayer player) {
+        Minecraft mc = Minecraft.getInstance();
+        if (player == null || mc.level == null || player.isSpectator()) return;
+
+        ProjectileData data = PtpClient.getActiveProjectileData(player);
+        if (data == null) return;
+
+        float tickProgress = PtpClient.getTickProgress();
+        Vec3 start = data.position == null ? player.getEyePosition(tickProgress) : data.position;
+        PreviewImpact current = PtpClient.calculateTrajectory(start, player, data, true);
+
+        Entity target = findNearestEntity(mc, current.position, player);
+        if (target == null) return;
+
+        // Make getViewYRot/getViewXRot(partialTick) use the rotation we set below,
+        // independent of where we are inside the current tick.
+        float yaw0 = player.getYRot();
+        float pitch0 = player.getXRot();
+        player.yRotO = yaw0;
+        player.xRotO = pitch0;
+
+        Approach base = simulateApproach(player, target, start);
+        if (base == null || base.hit()) return;
+
+        player.setYRot(Mth.wrapDegrees(yaw0 + ANGLE_EPSILON));
+        Approach yawSample = simulateApproach(player, target, start);
+        player.setYRot(yaw0);
+
+        player.setXRot(Math.clamp(pitch0 + ANGLE_EPSILON, -90.0F, 90.0F));
+        Approach pitchSample = simulateApproach(player, target, start);
+        player.setXRot(pitch0);
+
+        if (yawSample == null || pitchSample == null) return;
+
+        Vec3 miss = base.targetPoint().subtract(base.trajectoryPoint());
+        Vec3 dMissDYaw = yawSample.targetPoint().subtract(yawSample.trajectoryPoint())
+            .subtract(miss).scale(1.0 / ANGLE_EPSILON);
+        Vec3 dMissDPitch = pitchSample.targetPoint().subtract(pitchSample.trajectoryPoint())
+            .subtract(miss).scale(1.0 / ANGLE_EPSILON);
+
+        // Least-squares solve of  dMiss/dYaw * dYaw + dMiss/dPitch * dPitch = -miss
+        double a11 = dMissDYaw.dot(dMissDYaw);
+        double a12 = dMissDYaw.dot(dMissDPitch);
+        double a22 = dMissDPitch.dot(dMissDPitch);
+        double det = a11 * a22 - a12 * a12;
+        if (det < 1.0E-6) return;
+
+        Vec3 negMiss = miss.scale(-1.0);
+        double b1 = dMissDYaw.dot(negMiss);
+        double b2 = dMissDPitch.dot(negMiss);
+
+        double dYaw = (b1 * a22 - b2 * a12) / det;
+        double dPitch = (b2 * a11 - b1 * a12) / det;
+        if (!Double.isFinite(dYaw) || !Double.isFinite(dPitch)) return;
+
+        dYaw = Math.clamp(dYaw * SMOOTHING, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
+        dPitch = Math.clamp(dPitch * SMOOTHING, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
+
+        player.setYRot(Mth.wrapDegrees(yaw0 + (float) dYaw));
+        player.setXRot(Math.clamp(pitch0 + (float) dPitch, -90.0F, 90.0F));
+        player.yRotO = player.getYRot();
+        player.xRotO = player.getXRot();
+    }
+
+    private static Entity findNearestEntity(Minecraft mc, Vec3 impactPos, LocalPlayer player) {
+        AABB searchBox = new AABB(impactPos, impactPos).inflate(SEARCH_RADIUS);
+        List<Entity> entities = mc.level.getEntitiesOfClass(Entity.class, searchBox,
+            e -> !e.isSpectator() && e.isAlive() && e != player
+                && !(e instanceof Projectile)
+                && !(e instanceof ItemEntity)
+                && !(e instanceof ExperienceOrb)
+                && !(e instanceof EnderDragon));
+
+        Entity best = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (Entity entity : entities) {
+            double distSq = entity.getBoundingBox().distanceToSqr(impactPos);
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                best = entity;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Simulates the projectile with the player's current view rotation and returns the
+     * trajectory point that came closest to the target's predicted bounding box, together
+     * with the target's predicted center at that tick.
+     */
+    private static Approach simulateApproach(LocalPlayer player, Entity target, Vec3 start) {
+        ProjectileData data = PtpClient.getActiveProjectileData(player);
+        if (data == null) return null;
+
+        float tickProgress = PtpClient.getTickProgress();
+        Vec3 pos = data.position == null ? player.getEyePosition(tickProgress) : start;
+        Vec3 prevPos = pos;
+        Vec3 playerDelta = player.getDeltaMovement();
+        Vec3 vel = data.initialVelocity.add(
+            new Vec3(playerDelta.x, player.onGround() ? 0.0 : playerDelta.y, playerDelta.z)
+        );
+        double drag = data.drag;
+        double gravity = data.gravity;
+
+        Vec3 bestTraj = pos;
+        Vec3 bestTarget = target.getBoundingBox().getCenter();
+        double bestDistSq = Double.MAX_VALUE;
+
+        for (int i = 0; i < MAX_TICKS; i++) {
+            prevPos = pos;
+            for (PhysicsStep order : data.order.steps()) {
+                if (order == PhysicsStep.POSITION) pos = pos.add(vel);
+                else if (order == PhysicsStep.DRAG) vel = vel.scale(drag);
+                else if (order == PhysicsStep.GRAVITY) vel = vel.subtract(0, gravity, 0);
+            }
+            if (pos.y < player.level().getMinY() - 120) break;
+
+            // Linear extrapolation of the entity's movement (velocity is in blocks/tick).
+            AABB predictedBox = target.getBoundingBox()
+                .move(target.getDeltaMovement().scale(i + 1))
+                .inflate(target.getPickRadius());
+            Vec3 predictedCenter = predictedBox.getCenter();
+
+            double distSq = predictedBox.distanceToSqr(pos);
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestTraj = pos;
+                bestTarget = predictedCenter;
+            }
+
+            HitResult blockHit;
+            if (data.hasWaterCollision) {
+                blockHit = player.level().clip(
+                    new ClipContext(prevPos, pos, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, player)
+                );
+            } else {
+                blockHit = player.level().clip(
+                    new ClipContext(prevPos, pos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)
+                );
+                if (blockHit.getType() == HitResult.Type.MISS && player.level().clip(
+                    new ClipContext(prevPos, pos, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, player)
+                ).getType() != HitResult.Type.MISS) {
+                    drag = data.waterDrag;
+                    gravity = data.underwaterGravity;
+                } else {
+                    drag = data.drag;
+                    gravity = data.gravity;
+                }
+            }
+
+            Optional<Vec3> entityHit = predictedBox.clip(prevPos, pos);
+            if (entityHit.isPresent() && (blockHit.getType() == HitResult.Type.MISS
+                || prevPos.distanceToSqr(entityHit.get()) < prevPos.distanceToSqr(blockHit.getLocation()))) {
+                return new Approach(entityHit.get(), entityHit.get(), true);
+            }
+            if (blockHit.getType() != HitResult.Type.MISS) break;
+        }
+        return new Approach(bestTraj, bestTarget, false);
+    }
+
+    private record Approach(Vec3 trajectoryPoint, Vec3 targetPoint, boolean hit) {}
+}

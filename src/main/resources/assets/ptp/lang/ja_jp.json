@@ -49,5 +49,6 @@
   "TARGET_IS_ENTITY": "ターゲットがエンティティの場合のみ",
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "アイテムドロップの軌道を表示",
-  "ptp.key.toggle": "軌跡の表示切替"
+  "ptp.key.toggle": "軌跡の表示切替",
+  "ptp.key.aim_assist": "最も近いエンティティに照準を合わせる（長押し）"
 }

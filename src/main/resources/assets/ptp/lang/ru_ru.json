@@ -49,5 +49,6 @@
   "TARGET_IS_ENTITY": "Только если цель является объектом",
   "key.category.ptp.ptp": "Projectiles Trajectory Preview",
   "ptp.key.item_drop_trajectory": "Показать траекторию падения предмета",
-  "ptp.key.toggle": "Переключить траектории"
+  "ptp.key.toggle": "Переключить траектории",
+  "ptp.key.aim_assist": "Навести на ближайшую сущность (удерживать)"
 }

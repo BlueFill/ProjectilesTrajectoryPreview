@@ -44,6 +44,7 @@ import fr.madu59.ptp.physics.PhysicsStep;
 import fr.madu59.ptp.physics.PreviewImpact;
 import fr.madu59.ptp.physics.ProjectileData;
 import fr.madu59.ptp.registry.ProjectileRegistry;
+import fr.madu59.ptp.util.AimAssist;
 import fr.madu59.ptp.util.PlayerUtils;
 import fr.madu59.ptp.util.RenderUtils;
 
@@ -52,6 +53,7 @@ public class PtpClient implements ClientModInitializer {
     private static final Minecraft client = Minecraft.getInstance();
     private static KeyMapping itemDropKey;
     private static KeyMapping toggleKey;
+    private static KeyMapping aimAssistKey;
     private static InteractionHand interactionHand = InteractionHand.MAIN_HAND;
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ptp", "ptp"));
 
@@ -67,6 +69,9 @@ public class PtpClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleKey.consumeClick()) {
                 SettingsManager.SHOW_TRAJECTORY.setToNextValue();
+            }
+            if (aimAssistKey.isDown()) {
+                AimAssist.update(client.player);
             }
         });
     }
@@ -223,7 +228,7 @@ public class PtpClient implements ClientModInitializer {
         matrices.popPose();
     }
 
-    private static PreviewImpact calculateTrajectory(Vec3 pos, Player player, ProjectileData projectileData, boolean canHitEntities) {
+    public static PreviewImpact calculateTrajectory(Vec3 pos, Player player, ProjectileData projectileData, boolean canHitEntities) {
         Vec3 prevPos = pos;
         HitResult impact = null;
         Entity entityImpact = null;
@@ -325,6 +330,17 @@ public class PtpClient implements ClientModInitializer {
         return new PreviewImpact(pos, impact, entityImpact, hasHit, trajectoryPoints);
     }
 
+    public static ProjectileData getActiveProjectileData(Player player) {
+        if (player == null) return null;
+        if (itemDropKey.isDown()) return ProjectileData.getDropTrajectory(player);
+
+        List<ProjectileData> dataList = ProjectileData.getItemsData(player.getMainHandItem(), player, true);
+        if (dataList.isEmpty() && SettingsManager.ENABLE_OFFHAND.getValue()) {
+            dataList = ProjectileData.getItemsData(player.getOffhandItem(), player, false);
+        }
+        return dataList.isEmpty() ? null : dataList.getFirst();
+    }
+
     public static float getTickProgress(){
         return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
@@ -344,6 +360,12 @@ public class PtpClient implements ClientModInitializer {
             "ptp.key.toggle",
             InputConstants.Type.KEYBOARD,
             InputConstants.UNKNOWN.getValue(),
+            CATEGORY
+        ));
+        aimAssistKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "ptp.key.aim_assist",
+            InputConstants.Type.MOUSE,
+            InputConstants.MOUSE_BUTTON_MIDDLE,
             CATEGORY
         ));
     }
