@@ -1,8 +1,10 @@
 package fr.madu59.ptp.util;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
+import fr.madu59.ptp.Ptp;
 import fr.madu59.ptp.PtpClient;
 import fr.madu59.ptp.physics.PhysicsStep;
 import fr.madu59.ptp.physics.PreviewImpact;
@@ -27,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AimAssist {
 
+    private static final boolean DEBUG = true;
     private static final int MAX_TICKS = 150;
     private static final float ANGLE_EPSILON = 0.5F;
     private static final float MAX_STEP_DEGREES = 8.0F;
@@ -40,36 +43,47 @@ public final class AimAssist {
         if (player == null || mc.level == null || player.isSpectator()) return;
 
         ProjectileData data = PtpClient.getActiveProjectileData(player);
-        if (data == null) return;
+        if (data == null) {
+            debug("no projectile");
+            return;
+        }
 
         float tickProgress = PtpClient.getTickProgress();
         Vec3 start = data.position == null ? player.getEyePosition(tickProgress) : data.position;
         PreviewImpact current = PtpClient.calculateTrajectory(start, player, data, true);
 
         Entity target = findNearestEntity(mc, current.position, player);
-        if (target == null) return;
+        if (target == null) {
+            debug("no target near impact " + fmt(current.position));
+            return;
+        }
 
-        // Make getViewYRot/getViewXRot(partialTick) use the rotation we set below,
-        // independent of where we are inside the current tick.
         float yaw0 = player.getYRot();
         float pitch0 = player.getXRot();
-        player.yRotO = yaw0;
-        player.xRotO = pitch0;
+        setRotation(player, yaw0, pitch0);
 
         Approach base = simulateApproach(player, target, start);
-        if (base == null || base.hit()) return;
-
-        player.setYRot(Mth.wrapDegrees(yaw0 + ANGLE_EPSILON));
-        Approach yawSample = simulateApproach(player, target, start);
-        player.setYRot(yaw0);
-
-        player.setXRot(Math.clamp(pitch0 + ANGLE_EPSILON, -90.0F, 90.0F));
-        Approach pitchSample = simulateApproach(player, target, start);
-        player.setXRot(pitch0);
-
-        if (yawSample == null || pitchSample == null) return;
-
+        if (base == null) {
+            debug("no approach target=" + name(target));
+            return;
+        }
         Vec3 miss = base.targetPoint().subtract(base.trajectoryPoint());
+        if (base.hit()) {
+            debug("HIT target=" + name(target) + " impact=" + fmt(current.position));
+            return;
+        }
+
+        setRotation(player, Mth.wrapDegrees(yaw0 + ANGLE_EPSILON), pitch0);
+        Approach yawSample = simulateApproach(player, target, start);
+        setRotation(player, yaw0, Math.clamp(pitch0 + ANGLE_EPSILON, -90.0F, 90.0F));
+        Approach pitchSample = simulateApproach(player, target, start);
+        setRotation(player, yaw0, pitch0);
+
+        if (yawSample == null || pitchSample == null) {
+            debug("sample failed target=" + name(target));
+            return;
+        }
+
         Vec3 dMissDYaw = yawSample.targetPoint().subtract(yawSample.trajectoryPoint())
             .subtract(miss).scale(1.0 / ANGLE_EPSILON);
         Vec3 dMissDPitch = pitchSample.targetPoint().subtract(pitchSample.trajectoryPoint())
@@ -80,7 +94,10 @@ public final class AimAssist {
         double a12 = dMissDYaw.dot(dMissDPitch);
         double a22 = dMissDPitch.dot(dMissDPitch);
         double det = a11 * a22 - a12 * a12;
-        if (det < 1.0E-6) return;
+        if (det < 1.0E-6) {
+            debug("det=" + d2(det) + " gap=" + d2(miss.length()) + " target=" + name(target));
+            return;
+        }
 
         Vec3 negMiss = miss.scale(-1.0);
         double b1 = dMissDYaw.dot(negMiss);
@@ -88,15 +105,28 @@ public final class AimAssist {
 
         double dYaw = (b1 * a22 - b2 * a12) / det;
         double dPitch = (b2 * a11 - b1 * a12) / det;
-        if (!Double.isFinite(dYaw) || !Double.isFinite(dPitch)) return;
+        if (!Double.isFinite(dYaw) || !Double.isFinite(dPitch)) {
+            debug("non-finite target=" + name(target));
+            return;
+        }
 
         dYaw = Math.clamp(dYaw * SMOOTHING, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
         dPitch = Math.clamp(dPitch * SMOOTHING, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
 
-        player.setYRot(Mth.wrapDegrees(yaw0 + (float) dYaw));
-        player.setXRot(Math.clamp(pitch0 + (float) dPitch, -90.0F, 90.0F));
-        player.yRotO = player.getYRot();
-        player.xRotO = player.getXRot();
+        setRotation(player, Mth.wrapDegrees(yaw0 + (float) dYaw),
+            Math.clamp(pitch0 + (float) dPitch, -90.0F, 90.0F));
+
+        debug("target=" + name(target) + " gap=" + d2(miss.length())
+            + " dyaw=" + d2(dYaw) + " dpitch=" + d2(dPitch)
+            + " rot=" + d1(player.getYRot()) + "/" + d1(player.getXRot()));
+    }
+
+    /** Sets both current and previous-tick rotation so getViewYRot/XRot(partialTick) always sees it. */
+    private static void setRotation(LocalPlayer player, float yaw, float pitch) {
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.yRotO = yaw;
+        player.xRotO = pitch;
     }
 
     private static Entity findNearestEntity(Minecraft mc, Vec3 impactPos, LocalPlayer player) {
@@ -193,6 +223,26 @@ public final class AimAssist {
             if (blockHit.getType() != HitResult.Type.MISS) break;
         }
         return new Approach(bestTraj, bestTarget, false);
+    }
+
+    private static void debug(String message) {
+        if (DEBUG) Ptp.LOGGER.info("[PTP/AIM] " + message);
+    }
+
+    private static String name(Entity entity) {
+        return entity.getName().getString();
+    }
+
+    private static String fmt(Vec3 v) {
+        return String.format(Locale.ROOT, "%.1f/%.1f/%.1f", v.x, v.y, v.z);
+    }
+
+    private static String d1(double v) {
+        return String.format(Locale.ROOT, "%.1f", v);
+    }
+
+    private static String d2(double v) {
+        return String.format(Locale.ROOT, "%.2f", v);
     }
 
     private record Approach(Vec3 trajectoryPoint, Vec3 targetPoint, boolean hit) {}
