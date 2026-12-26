@@ -1,8 +1,10 @@
 package fr.madu59.ptp.config.configscreen;
 
 import fr.madu59.ptp.config.SettingsManager;
+import fr.madu59.ptp.config.Option;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,6 +30,56 @@ public class PtpConfigScreen extends Screen {
                         Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new PtpConfigScreen(null)));
                         return 1;
                     })
+            );
+            dispatcher.register(
+                literal("ptpAimTargets")
+                    .executes(context -> {
+                        SettingsManager.AIM_TARGET_MODE.setToNextValue();
+                        SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
+                        context.getSource().sendFeedback(Component.literal("[PTP] Aim targets: "
+                            + SettingsManager.AIM_TARGET_MODE.getValue().toString().toLowerCase()));
+                        return 1;
+                    })
+                    .then(argument("mode", StringArgumentType.word())
+                        .suggests((context, builder) -> {
+                            builder.suggest("excplayer");
+                            builder.suggest("all");
+                            builder.suggest("eneplayer");
+                            builder.suggest("player");
+                            builder.suggest("monster");
+                            builder.suggest("ageable");
+                            builder.suggest("neutral");
+                            builder.suggest("mob");
+                            builder.suggest("living");
+                            builder.suggest("other");
+                            return builder.buildFuture();
+                        })
+                        .executes(context -> {
+                            String mode = StringArgumentType.getString(context, "mode").toLowerCase();
+                            Option.AimTargetMode targetMode = switch (mode) {
+                                case "excplayer" -> Option.AimTargetMode.EXCPLAYER;
+                                case "all" -> Option.AimTargetMode.ALL;
+                                case "eneplayer" -> Option.AimTargetMode.ENEPLAYER;
+                                case "player" -> Option.AimTargetMode.PLAYER;
+                                case "monster" -> Option.AimTargetMode.MONSTER;
+                                case "ageable" -> Option.AimTargetMode.AGEABLE_MOB;
+                                case "neutral" -> Option.AimTargetMode.NEUTRAL_MOB;
+                                case "mob" -> Option.AimTargetMode.MOB;
+                                case "living" -> Option.AimTargetMode.LIVING_ENTITY;
+                                case "other" -> Option.AimTargetMode.OTHER_ENTITY;
+                                default -> null;
+                            };
+                            if (targetMode == null) {
+                                context.getSource().sendError(Component.literal(
+                                    "Unknown aim target mode."));
+                                return 0;
+                            }
+                            SettingsManager.AIM_TARGET_MODE.setValue(targetMode);
+                            SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
+                            context.getSource().sendFeedback(Component.literal(
+                                "[PTP] Aim targets: " + mode));
+                            return 1;
+                        }))
             );
             dispatcher.register(
                 literal("ptpAimCenter")
@@ -86,6 +138,7 @@ public class PtpConfigScreen extends Screen {
         list.category("ptp.config.aim-assist").build();
         list.button(SettingsManager.AIM_ASSIST_CENTER).build();
         list.button(SettingsManager.AIM_ASSIST_ONLY_VISIBLE).build();
+        list.button(SettingsManager.AIM_TARGET_MODE).build();
 
 
         Button doneButton = Button.builder(Component.literal("Done"), b -> {

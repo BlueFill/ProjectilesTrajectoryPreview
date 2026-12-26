@@ -57,5 +57,17 @@
   "ptp.config.aim_assist_center": "Aim at exact hitbox center",
   "ptp.config.aim_assist_center_desc": "Always aim at the exact center of the target's hitbox instead of anywhere on it.",
   "ptp.config.aim_assist_only_visible": "Ignore entities behind walls",
-  "ptp.config.aim_assist_only_visible_desc": "Only focus entities with a clear line of sight."
+  "ptp.config.aim_assist_only_visible_desc": "Only focus entities with a clear line of sight.",
+  "ptp.config.aim_target_mode": "Aim targets",
+  "ptp.config.aim_target_mode_desc": "Choose which entities the aim assist targets.",
+  "EXCPLAYER": "Exclude players",
+  "ALL": "All entities",
+  "ENEPLAYER": "Enemies and players",
+  "PLAYER": "Player hitboxes",
+  "MONSTER": "Monster hitboxes",
+  "AGEABLE_MOB": "Ageable mob hitboxes",
+  "NEUTRAL_MOB": "Neutral mob hitboxes",
+  "MOB": "Mob hitboxes",
+  "LIVING_ENTITY": "Living entity hitboxes",
+  "OTHER_ENTITY": "Other entity hitboxes"
 }

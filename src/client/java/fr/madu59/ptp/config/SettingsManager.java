@@ -105,6 +105,13 @@ public class SettingsManager {
         true
     );
 
+    public static Option<Option.AimTargetMode> AIM_TARGET_MODE = loadOptionWithDefaults(
+        "AIM_TARGET_MODE",
+        "ptp.config.aim_target_mode",
+        "ptp.config.aim_target_mode_desc",
+        Option.AimTargetMode.EXCPLAYER
+    );
+
     public static Option<Boolean> TOGGLE_BOW = loadOptionWithDefaults(
         "TOGGLE_BOW",
         "item.minecraft.bow",
@@ -275,6 +282,35 @@ public class SettingsManager {
     public static float convertAlphaToFloat(int alpha){
         float alphaFloat = alpha/(float)255.0;
         return alphaFloat;
+    }
+
+    public static boolean isEntityAllowedAsAimTarget(Player shooter, Entity target) {
+        if (target == null || target == shooter) return false;
+        return switch (AIM_TARGET_MODE.getValue()) {
+            case ALL -> true;
+            case EXCPLAYER -> !(target instanceof Player);
+            case ENEPLAYER -> target instanceof Player || target instanceof Monster;
+            case MONSTER -> target instanceof Monster;
+            case AGEABLE_MOB -> target instanceof AgeableMob;
+            case PLAYER -> target instanceof Player;
+            case NEUTRAL_MOB -> target instanceof NeutralMob;
+            case LIVING_ENTITY -> target instanceof LivingEntity
+                && !(target instanceof Player)
+                && !(target instanceof NeutralMob)
+                && !(target instanceof AgeableMob)
+                && !(target instanceof Monster)
+                && !(target instanceof Mob);
+            case OTHER_ENTITY -> !(target instanceof Player)
+                && !(target instanceof NeutralMob)
+                && !(target instanceof AgeableMob)
+                && !(target instanceof Monster)
+                && !(target instanceof Mob)
+                && !(target instanceof LivingEntity);
+            case MOB -> target instanceof Mob
+                && !(target instanceof NeutralMob)
+                && !(target instanceof AgeableMob)
+                && !(target instanceof Monster);
+        };
     }
 
     public static int[] getColorFromSetting(Option.Color color) {

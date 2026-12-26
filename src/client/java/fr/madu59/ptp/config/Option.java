@@ -94,6 +94,19 @@ public class Option<T> {
         DOTTED
     }
 
+    public static enum AimTargetMode{
+        EXCPLAYER,
+        ALL,
+        ENEPLAYER,
+        PLAYER,
+        MONSTER,
+        AGEABLE_MOB,
+        NEUTRAL_MOB,
+        MOB,
+        LIVING_ENTITY,
+        OTHER_ENTITY
+    }
+
     public static enum Color{
         RED,
         GREEN,

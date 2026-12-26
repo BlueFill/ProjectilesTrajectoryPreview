@@ -136,7 +136,8 @@ public final class AimAssist {
     private static Entity findNearestEntity(Minecraft mc, Vec3 impactPos, Vec3 origin, LocalPlayer player) {
         AABB searchBox = new AABB(impactPos, impactPos).inflate(SEARCH_RADIUS);
         List<Entity> entities = mc.level.getEntitiesOfClass(Entity.class, searchBox,
-            e -> !e.isSpectator() && e.isAlive() && e != player
+            e -> !e.isSpectator() && e.isAlive()
+                && SettingsManager.isEntityAllowedAsAimTarget(player, e)
                 && !(e instanceof Projectile)
                 && !(e instanceof ItemEntity)
                 && !(e instanceof ExperienceOrb)

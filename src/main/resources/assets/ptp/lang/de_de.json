@@ -55,5 +55,17 @@
   "ptp.config.aim_assist_center": "Genau auf Hitbox-Mitte zielen",
   "ptp.config.aim_assist_center_desc": "Immer exakt auf die Mitte der Hitbox zielen statt auf einen beliebigen Punkt.",
   "ptp.config.aim_assist_only_visible": "Entitäten hinter Wänden ignorieren",
-  "ptp.config.aim_assist_only_visible_desc": "Nur Entitäten mit freier Sichtlinie fokussieren."
+  "ptp.config.aim_assist_only_visible_desc": "Nur Entitäten mit freier Sichtlinie fokussieren.",
+  "ptp.config.aim_target_mode": "Zielauswahl",
+  "ptp.config.aim_target_mode_desc": "Legt fest, welche Entitäten die Zielhilfe anvisiert.",
+  "EXCPLAYER": "Spieler ausschließen",
+  "ALL": "Alle Entitäten",
+  "ENEPLAYER": "Gegner und Spieler",
+  "PLAYER": "Spieler-Hitboxen",
+  "MONSTER": "Monster-Hitboxen",
+  "AGEABLE_MOB": "Altersabhängige Kreaturen-Hitboxen",
+  "NEUTRAL_MOB": "Neutrale Kreaturen-Hitboxen",
+  "MOB": "Kreaturen-Hitboxen",
+  "LIVING_ENTITY": "Lebende Entitäten-Hitboxen",
+  "OTHER_ENTITY": "Andere Entitäten-Hitboxen"
 }
