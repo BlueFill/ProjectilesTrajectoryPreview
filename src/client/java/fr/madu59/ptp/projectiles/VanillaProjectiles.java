@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.EnderpearlItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -40,7 +39,7 @@ public class VanillaProjectiles {
         Vec3 vel = TrajectoryUtils.getViewVector(player, tickProgress).scale(3.0 * pull);
         Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
-        if(pull >= 0.1) out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, DEFAULT_WATER_DRAG, TrajectoryUtils.ORDER_PDG, false));
+        if(pull >= 0.1) out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, DEFAULT_WATER_DRAG, TrajectoryUtils.ORDER_PDG));
     }
 
     public static void crossbowTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
@@ -69,13 +68,13 @@ public class VanillaProjectiles {
         }
 
         if(CrossbowItem.isCharged(itemStack)) {
-            out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG, false));
+            out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG));
             if (ItemUtils.hasEnchantment(itemStack, Enchantments.MULTISHOT)){
                 float angleOffset = 10f;
                 Vec3 vel1 = vel.yRot((float) Math.toRadians(angleOffset));
                 Vec3 vel2 = vel.yRot((float) Math.toRadians(-angleOffset));
-                out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel1, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG, false));
-                out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel2, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG, false));
+                out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel1, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG));
+                out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel2, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG));
             }
         }
     }
@@ -93,14 +92,13 @@ public class VanillaProjectiles {
         Vec3 offset = new Vec3(0.2, 0.1, 0.2);
 
         if(useTicks >= TridentItem.THROW_THRESHOLD_TIME && !ItemUtils.hasEnchantment(itemStack, Enchantments.RIPTIDE)){
-            out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG, false));
+            out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG));
         }
     }
 
     public static void snowballTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
         float tickProgress = PtpClient.getTickProgress();
         
-        boolean bypassAntiCheat = itemStack.getItem() instanceof EnderpearlItem;
         double waterDrag = 0.8;
         double gravity = 0.03;
 
@@ -109,7 +107,7 @@ public class VanillaProjectiles {
         Vec3 vel = TrajectoryUtils.getViewVector(player, tickProgress).scale(SnowballItem.PROJECTILE_SHOOT_POWER);
         Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
-        out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP, bypassAntiCheat));
+        out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP));
     }
 
     public static void windChargeTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
@@ -123,7 +121,7 @@ public class VanillaProjectiles {
         Vec3 vel = TrajectoryUtils.getViewVector(player, tickProgress);
         Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
-        out.add(new ProjectileData(gravity, drag, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG, false));
+        out.add(new ProjectileData(gravity, drag, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_PDG));
     }
 
     public static void fishingRodTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
@@ -152,7 +150,7 @@ public class VanillaProjectiles {
 
         Vec3 offset = new Vec3(0.16, -0.06, 0.2);
 
-        out.add(new ProjectileData(gravity, drag, vel, offset, position, true, drag, TrajectoryUtils.ORDER_GPD, true));
+        out.add(new ProjectileData(gravity, drag, vel, offset, position, true, drag, TrajectoryUtils.ORDER_GPD));
     }
 
     public static void expBottleTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
@@ -168,7 +166,7 @@ public class VanillaProjectiles {
         Vec3 vel = dir.scale(0.7);
         Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
-        out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP, true));
+        out.add(new ProjectileData(gravity, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP));
     }
 
     public static void splashPotionsTrajectory(ItemStack itemStack, Player player, List<ProjectileData> out){
@@ -181,6 +179,6 @@ public class VanillaProjectiles {
         Vec3 vel = dir.scale(ThrowablePotionItem.PROJECTILE_SHOOT_POWER); //0.5
         Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
-        out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP, false));
+        out.add(new ProjectileData(DEFAULT_GRAVITY, DEFAULT_DRAG, vel, offset, position, false, waterDrag, TrajectoryUtils.ORDER_GDP));
     }
 }

@@ -1,10 +1,7 @@
 package fr.madu59.ptp;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import fr.madu59.ptp.HandshakeNetworking.HANDSHAKE_C2SPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,7 +19,6 @@ public class Ptp implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		PayloadTypeRegistry.serverboundPlay().register(HANDSHAKE_C2SPayload.ID, HANDSHAKE_C2SPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(HANDSHAKE_C2SPayload.ID, (payload, context) -> {});
+		LOGGER.info("Hello Fabric world!");
 	}
 }

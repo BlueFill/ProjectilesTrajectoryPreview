@@ -25,13 +25,12 @@ public class ProjectileData {
     public final double waterDrag;
     public final double underwaterGravity;
     public final PhysicsOrder order;
-    public final boolean bypassAntiCheat;
 
-    public ProjectileData(double gravity, double drag, Vec3 initialVelocity, Vec3 offset, Vec3 position, boolean hasWaterCollision, double waterDrag, PhysicsOrder order, boolean bypassAntiCheat) {
-        this(gravity, drag, initialVelocity, offset, position, hasWaterCollision, waterDrag, gravity, order, bypassAntiCheat);
+    public ProjectileData(double gravity, double drag, Vec3 initialVelocity, Vec3 offset, Vec3 position, boolean hasWaterCollision, double waterDrag, PhysicsOrder order) {
+        this(gravity, drag, initialVelocity, offset, position, hasWaterCollision, waterDrag, gravity, order);
     }
 
-    public ProjectileData(double gravity, double drag, Vec3 initialVelocity, Vec3 offset, Vec3 position, boolean hasWaterCollision, double waterDrag, double underwaterGravity, PhysicsOrder order, boolean bypassAntiCheat) {
+    public ProjectileData(double gravity, double drag, Vec3 initialVelocity, Vec3 offset, Vec3 position, boolean hasWaterCollision, double waterDrag, double underwaterGravity, PhysicsOrder order) {
         this.gravity = gravity;
         this.drag = drag;
         this.initialVelocity = initialVelocity;
@@ -41,7 +40,6 @@ public class ProjectileData {
         this.waterDrag = waterDrag;
         this.underwaterGravity = underwaterGravity;
         this.order = order;
-        this.bypassAntiCheat = bypassAntiCheat;
     } 
 
     public static List<ProjectileData> getItemsData(ItemStack itemStack, Player player, boolean isMainHand) {
@@ -81,6 +79,6 @@ public class ProjectileData {
         float l = 0.02F * 0.5F;
         Vec3 vel = new Vec3((double)(-i * h * 0.3F) + Math.cos((double)k) * (double)l, (double)(-g * 0.3F + 0.1F), (double)(j * h * 0.3F) + Math.sin((double)k) * (double)l);
 
-        return new ProjectileData(gravity, drag, vel, offset, pos, true, waterDrag, gravity, TrajectoryUtils.ORDER_GPD, true);
+        return new ProjectileData(gravity, drag, vel, offset, pos, true, waterDrag, gravity, TrajectoryUtils.ORDER_GPD);
     }
 }
